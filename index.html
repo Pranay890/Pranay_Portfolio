@@ -603,6 +603,8 @@
     .ai-build-visual.is-illustration img { width: 90%; margin-inline: auto; }
     .ai-build-visual.is-product { padding: 20px; display: flex; align-items: center; background: #e8edf0; }
     .ai-build-visual.is-product img { height: 100%; object-fit: cover; object-position: top; border-radius: 6px; box-shadow: 0 12px 28px rgba(25, 31, 38, .12); }
+    .ai-build-visual.is-product.is-landscape { justify-content: center; background: #f5ebe4; }
+    .ai-build-visual.is-product.is-landscape img { height: auto; max-height: 100%; object-fit: contain; object-position: center; box-shadow: 0 12px 28px rgba(25, 31, 38, .14); }
     .ai-build-body { padding: 28px; display: flex; flex: 1; flex-direction: column; }
     .ai-build-body .proj-domain { font-size: 13px; }
     .ai-build-body .proj-h3 { font-size: 26px; margin-bottom: 8px; }
@@ -959,8 +961,8 @@
 
           <div class="ai-builds-grid">
             <article class="ai-build" aria-labelledby="diagnosenseTitle">
-              <div class="ai-build-visual is-illustration">
-                <img src="./assets/diagnosense-illustration.jpg" alt="Illustration of a medical cross with a heartbeat trace, document, and sound wave" width="864" height="1152" loading="lazy" decoding="async" />
+              <div class="ai-build-visual is-product is-landscape">
+                <img src="./assets/diagnosense-illustration.jpg" alt="DiagnoSense web application hero screen featuring report analysis and symptom checking" width="1895" height="866" loading="lazy" decoding="async" />
               </div>
               <div class="ai-build-body">
                 <span class="proj-domain mono">Healthcare · Multimodal AI</span>
@@ -970,7 +972,8 @@
                 <div class="tag-list"><span class="tag">Python</span><span class="tag">Streamlit</span><span class="tag">Gemini</span><span class="tag">PDF &amp; OCR</span><span class="tag">FAISS indexing</span></div>
                 <p class="ai-build-note">Educational prototype. Includes a separate medical-guideline indexing pipeline; retrieval integration is planned.</p>
                 <div class="ai-build-actions">
-                  <a class="btn-secondary" href="https://github.com/Pranay890/GenAI-Powered-Multimodal-Healthcare-Assistant-with-RAG" target="_blank" rel="noopener noreferrer" aria-label="View DiagnoSense on GitHub">View on GitHub</a>
+                  <a class="btn-primary" href="https://diagnosense-lake.vercel.app/" target="_blank" rel="noopener noreferrer" aria-label="Open live app for DiagnoSense">Open live app</a>
+                  <a class="link-muted" href="https://github.com/Pranay890/GenAI-Powered-Multimodal-Healthcare-Assistant-with-RAG" target="_blank" rel="noopener noreferrer" aria-label="Source code for DiagnoSense">Source code</a>
                 </div>
               </div>
             </article>

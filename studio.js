@@ -331,21 +331,30 @@
     $('editor-body').replaceChildren(fields, ...api.lists.filter(list => list.group === active).map(listControl));
   }
 
+  function showSaveError(message = '') {
+    const node = $('save-message');
+    node.textContent = message;
+    node.hidden = !message;
+  }
+
   function validate(studio) {
     for (const group of api.groups) {
-      for (const field of group.fields) validateField(field, studio.fields[field.key]);
+      for (const field of group.fields) validateField(field, studio.fields[field.key], group.title);
     }
     for (const list of api.lists) {
       for (const entry of studio.lists[list.key]) {
         if (entry.visible !== false && !entry.title?.trim()) throw new Error('Add a title for every visible ' + list.singular + '.');
-        for (const field of list.fields) validateField(field, entry[field.key]);
+        const context = entry.title?.trim() || list.label;
+        for (const field of list.fields) validateField(field, entry[field.key], context);
       }
     }
   }
 
-  function validateField(field, value) {
-    if (value && ['link', 'image'].includes(field.type) && !api.safeUrl(value, field.type === 'image')) {
-      throw new Error(field.label + ' needs a valid HTTPS URL' + (field.type === 'image' ? ' or a site image path.' : '.'));
+  function validateField(field, value, context = '') {
+    const trimmed = typeof value === 'string' ? value.trim() : value;
+    if (trimmed && ['link', 'image'].includes(field.type) && !api.safeUrl(trimmed, field.type === 'image')) {
+      const prefix = context ? context + ': ' : '';
+      throw new Error(prefix + field.label + ' needs a valid HTTPS URL' + (field.type === 'image' ? ' or a site image path.' : '.'));
     }
   }
 
@@ -353,6 +362,7 @@
     if (busy || !working) return;
     const snapshot = structuredClone(working);
     busy = true;
+    showSaveError('');
     updateStatus();
     try {
       if (kind === 'published') validate(snapshot);
@@ -362,6 +372,7 @@
       saved = snapshot;
       notify(kind === 'draft' ? 'Draft saved.' : 'Published. Refresh the public portfolio to see your changes.');
     } catch (error) {
+      showSaveError(error.message);
       notify(error.message);
     } finally {
       busy = false;

@@ -5,13 +5,15 @@
   const mainRow = 'id=eq.main';
 
   function safeUrl(value, local = false) {
-    if (typeof value !== 'string' || !value.trim()) return '';
+    if (typeof value !== 'string') return '';
+    const trimmed = value.trim();
+    if (!trimmed) return '';
     try {
-      const url = new URL(value, window.location.origin);
-      if (local && url.origin === window.location.origin && /^(\/[^/]|\.\/)/.test(value)) {
+      const url = new URL(trimmed, window.location.origin);
+      if (local && url.origin === window.location.origin && /^(\/[^/]|\.\/)/.test(trimmed)) {
         return url.pathname + url.search + url.hash;
       }
-      return /^https:\/\//i.test(value) && url.protocol === 'https:' && !url.username && !url.password ? url.href : '';
+      return /^https:\/\//i.test(trimmed) && url.protocol === 'https:' && !url.username && !url.password ? url.href : '';
     } catch {
       return '';
     }
