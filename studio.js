@@ -5,6 +5,7 @@
   const preview = $('preview');
   const sessionKey = 'pranay-portfolio-studio-session';
   let session;
+  let recoverySession;
   let documents = {};
   let working;
   let saved;
@@ -13,6 +14,21 @@
   let busy = false;
   let previewTimer;
   let noticeTimer;
+
+  const authViews = {
+    login: {
+      title: 'Sign in to your studio',
+      copy: 'Use your portfolio editor account to manage what appears on the public site.'
+    },
+    forgot: {
+      title: 'Reset your password',
+      copy: 'Enter your portfolio editor email and we will send you a password reset link.'
+    },
+    reset: {
+      title: 'Set a new password',
+      copy: 'Choose a new password with at least 8 characters for your portfolio editor account.'
+    }
+  };
 
   function element(tag, text = '', className = '') {
     const node = document.createElement(tag);
@@ -28,7 +44,38 @@
     noticeTimer = setTimeout(() => { $('notice').hidden = true; }, 6500);
   }
 
+  function showAuthMessage(message, kind = 'error') {
+    const node = $('auth-message');
+    node.textContent = message;
+    node.classList.toggle('success', kind === 'success');
+    node.hidden = false;
+  }
+
+  function clearAuthMessage() {
+    const node = $('auth-message');
+    node.textContent = '';
+    node.classList.remove('success');
+    node.hidden = true;
+  }
+
+  function setAuthView(mode, { keepMessage = false, focus = false } = {}) {
+    const view = authViews[mode] || authViews.login;
+    $('login-title').textContent = view.title;
+    $('login-copy').textContent = view.copy;
+    $('login-form').hidden = mode !== 'login';
+    $('forgot-form').hidden = mode !== 'forgot';
+    $('reset-form').hidden = mode !== 'reset';
+    if (!keepMessage) clearAuthMessage();
+    if (focus) {
+      const form = $(mode + '-form');
+      form?.querySelector('input')?.focus();
+    }
+  }
+
   function remember(value) {
+    if (value && !value.expires_at && value.expires_in) {
+      value = { ...value, expires_at: Math.floor(Date.now() / 1000) + Number(value.expires_in) };
+    }
     session = value;
     try {
       if (value) sessionStorage.setItem(sessionKey, JSON.stringify(value));
@@ -322,11 +369,23 @@
     }
   }
 
+  $('forgot-toggle').addEventListener('click', () => {
+    const email = $('login-form').querySelector('[name="email"]').value.trim();
+    if (email) $('forgot-form').querySelector('[name="email"]').value = email;
+    setAuthView('forgot', { focus: true });
+  });
+  $('forgot-back').addEventListener('click', () => setAuthView('login', { focus: true }));
+  $('reset-back').addEventListener('click', () => {
+    recoverySession = null;
+    setAuthView('login', { focus: true });
+  });
+
   $('login-form').addEventListener('submit', async event => {
     event.preventDefault();
     const form = event.currentTarget;
-    const button = form.querySelector('button');
+    const button = form.querySelector('button[type="submit"]');
     const values = new FormData(form);
+    clearAuthMessage();
     button.disabled = true;
     try {
       const signedIn = await api.request('/auth/v1/token?grant_type=password', {
@@ -337,11 +396,80 @@
       await openWorkspace();
     } catch (error) {
       remember(null);
-      notify(error.message);
+      showAuthMessage(error.message);
     } finally {
       button.disabled = false;
     }
   });
+
+  $('forgot-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const button = form.querySelector('button[type="submit"]');
+    const email = new FormData(form).get('email').trim();
+    const redirectTo = window.location.origin + window.location.pathname;
+    clearAuthMessage();
+    button.disabled = true;
+    try {
+      await api.request('/auth/v1/recover?redirect_to=' + encodeURIComponent(redirectTo), {
+        method: 'POST', body: { email }
+      });
+      form.reset();
+      showAuthMessage('If an account exists for that email, a password reset link has been sent. Open the link to choose a new password.', 'success');
+    } catch (error) {
+      showAuthMessage(error.message);
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  $('reset-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const button = form.querySelector('button[type="submit"]');
+    const values = new FormData(form);
+    const password = values.get('password');
+    const confirmPassword = values.get('confirmPassword');
+    clearAuthMessage();
+    if (!recoverySession?.access_token) {
+      setAuthView('forgot', { keepMessage: true, focus: true });
+      showAuthMessage('Your password reset link has expired. Request a new link to continue.');
+      return;
+    }
+    if (password.length < 8) {
+      showAuthMessage('Choose a password with at least 8 characters.');
+      return;
+    }
+    if (password !== confirmPassword) {
+      showAuthMessage('Passwords do not match.');
+      return;
+    }
+    button.disabled = true;
+    let passwordUpdated = false;
+    try {
+      await api.request('/auth/v1/user', {
+        method: 'PUT', token: recoverySession.access_token, body: { password }
+      });
+      passwordUpdated = true;
+      const nextSession = recoverySession;
+      recoverySession = null;
+      remember(nextSession);
+      form.reset();
+      await openWorkspace();
+      notify('Password updated.');
+    } catch (error) {
+      if (passwordUpdated) {
+        remember(null);
+        setAuthView('login', { keepMessage: true });
+        showAuthMessage('Your password was updated, but this account could not open the studio: ' + error.message);
+      } else {
+        showAuthMessage(error.message);
+      }
+    } finally {
+      button.disabled = false;
+    }
+  });
+
   $('save-draft').addEventListener('click', () => save('draft'));
   $('publish').addEventListener('click', () => save('published'));
   $('sign-out').addEventListener('click', async () => {
@@ -360,11 +488,75 @@
     event.returnValue = true;
   });
 
-  try { session = JSON.parse(sessionStorage.getItem(sessionKey) || 'null'); } catch { session = null; }
-  if (session) {
-    openWorkspace().catch(error => {
-      remember(null);
-      notify(error.message);
-    });
+  function clearUrlAuthParams() {
+    if (window.location.hash || window.location.search) {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
   }
+
+  async function handleRecoveryRedirect() {
+    const hash = new URLSearchParams(window.location.hash.slice(1));
+    const query = new URLSearchParams(window.location.search);
+    const errorMessage = hash.get('error_description') || query.get('error_description') || hash.get('error') || query.get('error');
+    if (errorMessage) {
+      clearUrlAuthParams();
+      setAuthView('forgot', { keepMessage: true });
+      showAuthMessage(errorMessage);
+      return true;
+    }
+    const type = hash.get('type') || query.get('type');
+    const accessToken = hash.get('access_token');
+    if (type === 'recovery' && accessToken) {
+      const expiresIn = Number(hash.get('expires_in') || 3600);
+      recoverySession = {
+        access_token: accessToken,
+        refresh_token: hash.get('refresh_token') || '',
+        token_type: hash.get('token_type') || 'bearer',
+        expires_in: expiresIn,
+        expires_at: Number(hash.get('expires_at')) || Math.floor(Date.now() / 1000) + expiresIn
+      };
+      clearUrlAuthParams();
+      setAuthView('reset', { focus: true });
+      return true;
+    }
+    const tokenHash = query.get('token_hash');
+    if (type === 'recovery' && tokenHash) {
+      clearUrlAuthParams();
+      try {
+        const verified = await api.request('/auth/v1/verify', {
+          method: 'POST', body: { token_hash: tokenHash, type: 'recovery' }
+        });
+        if (!verified?.access_token) {
+          throw new Error('The password reset link could not be verified. Request a new link to continue.');
+        }
+        recoverySession = verified.expires_at ? verified : {
+          ...verified,
+          expires_at: Math.floor(Date.now() / 1000) + Number(verified.expires_in || 3600)
+        };
+        setAuthView('reset', { focus: true });
+      } catch (error) {
+        setAuthView('forgot', { keepMessage: true });
+        showAuthMessage(error.message);
+      }
+      return true;
+    }
+    if (query.has('code')) {
+      clearUrlAuthParams();
+      setAuthView('forgot', { keepMessage: true });
+      showAuthMessage('This recovery link uses a format the studio cannot verify directly. Request a new password reset link from this page.');
+      return true;
+    }
+    return false;
+  }
+
+  handleRecoveryRedirect().then(handled => {
+    if (handled) return;
+    try { session = JSON.parse(sessionStorage.getItem(sessionKey) || 'null'); } catch { session = null; }
+    if (session) {
+      openWorkspace().catch(error => {
+        remember(null);
+        showAuthMessage(error.message);
+      });
+    }
+  });
 })();

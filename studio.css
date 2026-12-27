@@ -49,6 +49,11 @@ p { color: var(--muted); }
 .login { max-width: 440px; margin: clamp(36px, 12vh, 110px) auto 24px; padding: 30px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
 .login form, .fields { display: grid; gap: 14px; }
 .login form { margin-top: 24px; }
+.auth-message { margin: 18px 0 0; padding: 11px 13px; border-radius: 8px; border: 1px solid #d7a698; background: #faeae5; color: #7a2c17; font-size: 14px; }
+.auth-message.success { border-color: #b5c7b2; background: #edf4ec; color: #2b4f2a; }
+.auth-links { display: flex; justify-content: flex-start; }
+.link-button { min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--accent); font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.link-button:hover:not(:disabled) { border-color: transparent; opacity: .82; }
 label { display: grid; gap: 5px; font-size: 14px; font-weight: 600; }
 input:not([type=checkbox]), textarea, select { width: 100%; min-height: 44px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 7px; color: var(--ink); background: white; font-weight: 400; }
 textarea { min-height: 88px; resize: vertical; }

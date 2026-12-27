@@ -19,12 +19,31 @@
   </header>
   <main>
     <section id="login" class="login">
-      <h1>Sign in to your studio</h1>
-      <p>Use your portfolio editor account to manage what appears on the public site.</p>
+      <h1 id="login-title">Sign in to your studio</h1>
+      <p id="login-copy">Use your portfolio editor account to manage what appears on the public site.</p>
+      <p id="auth-message" class="auth-message" role="alert" aria-live="polite" hidden></p>
       <form id="login-form">
         <label>Email <input name="email" type="email" autocomplete="username" required></label>
         <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
         <button class="primary" type="submit">Sign in</button>
+        <div class="auth-links">
+          <button id="forgot-toggle" type="button" class="link-button">Forgot password?</button>
+        </div>
+      </form>
+      <form id="forgot-form" hidden>
+        <label>Email <input name="email" type="email" autocomplete="username" required></label>
+        <button class="primary" type="submit">Send reset link</button>
+        <div class="auth-links">
+          <button id="forgot-back" type="button" class="link-button">Back to sign in</button>
+        </div>
+      </form>
+      <form id="reset-form" hidden>
+        <label>New password <input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+        <label>Confirm new password <input name="confirmPassword" type="password" autocomplete="new-password" minlength="8" required></label>
+        <button class="primary" type="submit">Update password</button>
+        <div class="auth-links">
+          <button id="reset-back" type="button" class="link-button">Back to sign in</button>
+        </div>
       </form>
     </section>
     <div id="workspace" class="workspace" hidden>

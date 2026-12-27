@@ -25,10 +25,15 @@
       requestHeaders.set('Content-Type', 'application/json');
       body = JSON.stringify(body);
     }
-    const response = await fetch(service + path, { ...options, headers: requestHeaders, body, cache: 'no-store' });
+    let response;
+    try {
+      response = await fetch(service + path, { ...options, headers: requestHeaders, body, cache: 'no-store' });
+    } catch {
+      throw new Error('Unable to reach the portfolio service. Check your connection or confirm the Supabase project is active.');
+    }
     const data = await response.json().catch(() => null);
     if (!response.ok) {
-      throw new Error(data?.message || data?.msg || data?.error_description || 'Unable to reach the portfolio service.');
+      throw new Error(data?.message || data?.msg || data?.error_description || data?.error || 'Unable to reach the portfolio service.');
     }
     return data;
   }
